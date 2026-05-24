@@ -11,6 +11,7 @@ type options struct {
 	searchArchives bool
 	compressedOnly bool
 	subdirTotals   bool
+	pause          bool
 }
 
 func usage(showExtra bool) {
@@ -72,7 +73,9 @@ func parseArgs(args []string) (string, string, options, bool) {
 				opt.searchArchives = true
 			case "T":
 				opt.subdirTotals = true
-			case "A", "B", "C", "D", "N", "P":
+			case "P":
+				opt.pause = true
+			case "A", "B", "C", "D", "N":
 				// Accepted for command-line compatibility.  The current port
 				// keeps the parser contract without implementing every action.
 			default:

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,6 +10,10 @@ import (
 )
 
 var months = [...]string{"   ", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+
+var pauseMode bool
+var lineCount int
+var stdinReader = bufio.NewReader(os.Stdin)
 
 type printTotals struct {
 	files uint64
@@ -21,6 +26,9 @@ func PrintSearchResult(result *SearchResult, opt options) {
 		return
 	}
 
+	pauseMode = opt.pause
+	lineCount = 2
+
 	nameWidth := displayNameWidth(result)
 	lastDir := ""
 	totals := printTotals{}
@@ -29,13 +37,13 @@ func PrintSearchResult(result *SearchResult, opt options) {
 		if isArchivePath(group.Container) {
 			dir := filepath.Dir(group.Container)
 			if dir != lastDir {
-				fmt.Printf("\n%s\n", dir)
+				printLine("\n%s", dir)
 				lastDir = dir
 			}
 			showArchiveHeader(group.Container, nameWidth)
 		} else {
 			if group.Container != lastDir {
-				fmt.Printf("\n%s\n", group.Container)
+				printLine("\n%s", group.Container)
 				lastDir = group.Container
 			}
 		}
@@ -53,17 +61,41 @@ func PrintSearchResult(result *SearchResult, opt options) {
 	}
 
 	if opt.subdirTotals && (totals.files != 0 || totals.dirs != 0) {
-		fmt.Println()
-		fmt.Printf("   %s -----------\n", strings.Repeat("=", nameWidth))
-		fmt.Printf("   %*s %11s total files/bytes in all directories\n",
+		printLine("")
+		printLine("   %s -----------", strings.Repeat("=", nameWidth))
+		printLine("   %*s %11s total files/bytes in all directories",
 			nameWidth, longToString(totals.files+totals.dirs, 0), longToString(totals.bytes, 0))
 	}
 
-	fmt.Println()
+	printLine("")
 	if totals.dirs != 0 {
-		fmt.Printf(" %11s directory(s) found.\n", longToString(totals.dirs, 0))
+		printLine(" %11s directory(s) found.", longToString(totals.dirs, 0))
 	}
-	fmt.Printf(" %11s file(s) found.\n", longToString(totals.files, 0))
+	printLine(" %11s file(s) found.", longToString(totals.files, 0))
+}
+
+func printLine(format string, args ...any) {
+	if format == "" {
+		fmt.Println()
+	} else {
+		fmt.Printf(format+"\n", args...)
+	}
+	lineCount++
+	maybePause()
+}
+
+func maybePause() {
+	if !pauseMode || lineCount < 24 {
+		return
+	}
+
+	fmt.Print("Program paused; press ENTER to continue ... (ESC then ENTER to quit).")
+	text, _ := stdinReader.ReadString('\n')
+	fmt.Print("\r")
+	if len(text) > 0 && text[0] == 27 {
+		os.Exit(0)
+	}
+	lineCount = 0
 }
 
 func displayNameWidth(result *SearchResult) int {
@@ -112,8 +144,8 @@ func addTotals(t *printTotals, pfs *FileStuff) {
 }
 
 func showSubTotal(t printTotals, nameWidth int) {
-	fmt.Printf("   %s -----------\n", strings.Repeat("-", nameWidth))
-	fmt.Printf("   %*s %11s total bytes\n", nameWidth, longToString(t.files+t.dirs, 0), longToString(t.bytes, 0))
+	printLine("   %s -----------", strings.Repeat("-", nameWidth))
+	printLine("   %*s %11s total bytes", nameWidth, longToString(t.files+t.dirs, 0), longToString(t.bytes, 0))
 }
 
 func showArchiveHeader(path string, nameWidth int) {
@@ -140,11 +172,11 @@ func ShowFileInfo(pfs *FileStuff, nameWidth int) {
 
 	name := displayName(pfs)
 	if pfs.Type&fsDirectory != 0 {
-		fmt.Printf("   %-*s          <DIR>    %s\n", nameWidth, name, formatDosDateTime(pfs.Date, pfs.Time, pfs.When))
+		printLine("   %-*s          <DIR>    %s", nameWidth, name, formatDosDateTime(pfs.Date, pfs.Time, pfs.When))
 		return
 	}
 
-	fmt.Printf("   %-*s %11s bytes %s\n", nameWidth, name, longToString(uint64(pfs.Size), 11), formatDosDateTime(pfs.Date, pfs.Time, pfs.When))
+	printLine("   %-*s %11s bytes %s", nameWidth, name, longToString(uint64(pfs.Size), 11), formatDosDateTime(pfs.Date, pfs.Time, pfs.When))
 }
 
 func formatDosDateTime(date uint16, tim uint16, when time.Time) string {
