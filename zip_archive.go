@@ -16,17 +16,20 @@ func NewZipArchive(path string) *ZipArchive { return &ZipArchive{path: path} }
 func (z *ZipArchive) Search(pattern string) *SearchResult {
 	f, err := os.Open(z.path)
 	if err != nil {
-		return nil
+		return archiveError(z.path, err)
 	}
 	defer f.Close()
 
 	eocd, err := z.findEndOfCentralDirectory(f)
-	if err != nil || eocd.Sig != endSig {
-		return nil
+	if err != nil {
+		return archiveError(z.path, err)
+	}
+	if eocd.Sig != endSig {
+		return archiveErrorString(z.path, "bad ZIP end-of-central-directory")
 	}
 
 	if _, err = f.Seek(int64(eocd.OffsetOfCentralDir), io.SeekStart); err != nil {
-		return nil
+		return archiveError(z.path, err)
 	}
 
 	result := &SearchResult{}
@@ -34,15 +37,15 @@ func (z *ZipArchive) Search(pattern string) *SearchResult {
 	for i := 0; i < int(eocd.TotalEntries); i++ {
 		var cd zipEntry
 		if err = readStruct(f, &cd); err != nil {
-			return nil
+			return archiveError(z.path, err)
 		}
 		if cd.Sig != centralSig {
-			return nil
+			return archiveErrorString(z.path, "bad ZIP central directory signature")
 		}
 
 		nameBytes := make([]byte, cd.FilenameLength)
 		if _, err = io.ReadFull(f, nameBytes); err != nil {
-			return nil
+			return archiveError(z.path, err)
 		}
 		name := getFileName(string(nameBytes))
 
@@ -51,7 +54,7 @@ func (z *ZipArchive) Search(pattern string) *SearchResult {
 		}
 
 		if err = skip(f, int64(cd.ExtraFieldLength+cd.FileCommentLength)); err != nil {
-			return nil
+			return archiveError(z.path, err)
 		}
 	}
 

@@ -12,7 +12,7 @@ func NewLzhArchive(path string) *LzhArchive { return &LzhArchive{path: path} }
 func (l *LzhArchive) Search(pattern string) *SearchResult {
 	f, err := os.Open(l.path)
 	if err != nil {
-		return nil
+		return archiveError(l.path, err)
 	}
 	defer f.Close()
 
@@ -26,25 +26,25 @@ func (l *LzhArchive) Search(pattern string) *SearchResult {
 			break
 		}
 		if err != nil {
-			return nil
+			return archiveError(l.path, err)
 		}
 		if header.NoBytes == 0 {
 			break
 		}
 		if header.Type[0] != '-' || header.Type[1] != 'l' || header.Type[4] != '-' {
-			return nil
+			return archiveErrorString(l.path, "bad LZH header")
 		}
 
 		nameBytes := make([]byte, header.NameLen)
 		if _, err = io.ReadFull(f, nameBytes); err != nil {
-			return nil
+			return archiveError(l.path, err)
 		}
 		name := getFileName(string(nameBytes))
 
 		// CRC follows the name. Original code reads it as a struct value.
 		var crc uint16
 		if err = readStruct(f, &crc); err != nil {
-			return nil
+			return archiveError(l.path, err)
 		}
 
 		if Match(pattern, name) {
@@ -53,7 +53,7 @@ func (l *LzhArchive) Search(pattern string) *SearchResult {
 
 		next := start + int64(header.NoBytes) + int64(header.SizeNow) + int64(binarySize(crc))
 		if _, err = f.Seek(next, io.SeekStart); err != nil {
-			return nil
+			return archiveError(l.path, err)
 		}
 	}
 

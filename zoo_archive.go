@@ -12,16 +12,16 @@ func NewZooArchive(path string) *ZooArchive { return &ZooArchive{path: path} }
 func (z *ZooArchive) Search(pattern string) *SearchResult {
 	f, err := os.Open(z.path)
 	if err != nil {
-		return nil
+		return archiveError(z.path, err)
 	}
 	defer f.Close()
 
 	var header zooArchive
 	if err = readStruct(f, &header); err != nil {
-		return nil
+		return archiveErrorString(z.path, "bad ZOO header")
 	}
 	if header.Type != zooHeaderType {
-		return nil
+		return archiveError(z.path, err)
 	}
 
 	if _, err = f.Seek(int64(header.ZooStart), io.SeekStart); err != nil {
@@ -36,10 +36,10 @@ func (z *ZooArchive) Search(pattern string) *SearchResult {
 			break
 		}
 		if err != nil {
-			return nil
+			return archiveError(z.path, err)
 		}
 		if entry.ZooTag != zooTag {
-			return nil
+			return archiveErrorString(z.path, "bad ZOO entry tag")
 		}
 		if entry.Next == 0 {
 			break
@@ -51,7 +51,7 @@ func (z *ZooArchive) Search(pattern string) *SearchResult {
 		}
 
 		if _, err = f.Seek(int64(entry.Next), io.SeekStart); err != nil {
-			return nil
+			return archiveError(z.path, err)
 		}
 	}
 

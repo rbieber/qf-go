@@ -12,7 +12,7 @@ func NewArcArchive(path string) *ArcArchive { return &ArcArchive{path: path} }
 func (a *ArcArchive) Search(pattern string) *SearchResult {
 	f, err := os.Open(a.path)
 	if err != nil {
-		return nil
+		return archiveError(a.path, err)
 	}
 	defer f.Close()
 
@@ -25,14 +25,14 @@ func (a *ArcArchive) Search(pattern string) *SearchResult {
 			break
 		}
 		if err != nil {
-			return nil
+			return archiveError(a.path, err)
 		}
 
 		if entry.ArchiveMark != arcMark {
-			return nil
+			return archiveErrorString(a.path, "bad ARC marker")
 		}
 		if entry.HeaderVersion < 0 {
-			return nil
+			return archiveErrorString(a.path, "bad ARC header version")
 		}
 		if entry.HeaderVersion == 0 {
 			break
@@ -54,7 +54,7 @@ func (a *ArcArchive) Search(pattern string) *SearchResult {
 		}
 
 		if _, err := f.Seek(int64(sizeToSkip), io.SeekCurrent); err != nil {
-			break
+			return archiveError(a.path, err)
 		}
 	}
 

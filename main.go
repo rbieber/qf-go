@@ -18,18 +18,16 @@ func usage(showExtra bool) {
 	fmt.Println()
 	fmt.Println("Quick Find 8.00")
 	fmt.Println()
-	fmt.Println("usage:  QF [d:] filespec [switches] [>outfile]")
+	fmt.Println("usage:  qf [switches] filespec [switches] [>outfile]")
 	fmt.Println()
 	fmt.Println("Switches:")
 	fmt.Println("    /A  - Search all drives")
 	fmt.Println("    /B  - Bare display; no extra file information")
 	fmt.Println("    /C  - Start in the current directory and search its branches")
-	fmt.Println("    /CF - Search compressed files")
-	fmt.Println("    /CO - Only display files within a compressed file")
-	fmt.Println("    /D  - Prompted delete of found files")
-	fmt.Println("    /N  - Do not prompt when used with /D")
-	fmt.Println("    /P  - Pause mode")
-	fmt.Println("    /T  - Print subdirectory totals")
+	fmt.Println("    --cf, -cf, /CF - Search compressed files")
+	fmt.Println("    --co, -co, /CO - Only display files within a compressed file")
+	fmt.Println("    --p,  -p,  /P  - Pause mode")
+	fmt.Println("    --t,  -t,  /T  - Print subdirectory totals")
 
 	if showExtra {
 		fmt.Println()
@@ -38,7 +36,9 @@ func usage(showExtra bool) {
 		fmt.Println("    PKARC/PKPAK - PKware, Inc.            PKZIP - PKware, Inc.")
 		fmt.Println("    PAK         - Nogate Consulting       DWC   - Dean W. Cooper")
 		fmt.Println("    ARC         - SEA, Inc.               ZOO   - Rahul Dhesi")
-		fmt.Println("    LARC        - Miki/Okumarua/Masuyama  LHARC - Haruyasu Yoshizaki")
+		fmt.Println("    LARC/LHA/LZH/LZS                      TAR")
+		fmt.Println("    CAB                                   ARJ, RAR4 experimental")
+		fmt.Println("    7Z listed, parser not implemented yet")
 	}
 }
 
@@ -61,6 +61,29 @@ func parseArgs(args []string) (string, string, options, bool) {
 			continue
 		}
 
+		if strings.HasPrefix(arg, "--") && len(arg) > 2 {
+			sw := strings.ToUpper(arg[2:])
+			sw = strings.TrimPrefix(sw, "-")
+			switch sw {
+			case "?", "H", "HELP", "E":
+				return ".", "", opt, true
+			case "CF":
+				opt.searchArchives = true
+			case "CO":
+				opt.compressedOnly = true
+				opt.searchArchives = true
+			case "T":
+				opt.subdirTotals = true
+			case "P":
+				opt.pause = true
+			case "A", "B", "C":
+				// Accepted for command-line compatibility.
+			default:
+				parms = append(parms, arg)
+			}
+			continue
+		}
+
 		if arg[0] == '/' || arg[0] == '-' {
 			sw := strings.ToUpper(arg[1:])
 			switch sw {
@@ -75,7 +98,7 @@ func parseArgs(args []string) (string, string, options, bool) {
 				opt.subdirTotals = true
 			case "P":
 				opt.pause = true
-			case "A", "B", "C", "D", "N":
+			case "A", "B", "C":
 				// Accepted for command-line compatibility.  The current port
 				// keeps the parser contract without implementing every action.
 			default:

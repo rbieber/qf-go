@@ -60,6 +60,14 @@ func PrintSearchResult(result *SearchResult, opt options) {
 		}
 	}
 
+	if len(result.Errors) != 0 {
+		printLine("")
+		for _, e := range result.Errors {
+			printLine("   ERROR reading archive: %s", e.Archive)
+			printLine("       %s", e.Reason)
+		}
+	}
+
 	if opt.subdirTotals && (totals.files != 0 || totals.dirs != 0) {
 		printLine("")
 		printLine("   %s -----------", strings.Repeat("=", nameWidth))
