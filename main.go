@@ -16,8 +16,11 @@ type options struct {
 
 func usage(showExtra bool) {
 	fmt.Println()
-	fmt.Println("Quick Find 8.00")
-	fmt.Println()
+	fmt.Println("Quick File Finder for GO version 10")
+	fmt.Println("Copyright 1989-2026 by Bieberlabs; No rights reserved.")
+	fmt.Println("Go version developed with ChatGPT")
+	fmt.Println("")
+	
 	fmt.Println("usage:  qf [switches] filespec [switches] [>outfile]")
 	fmt.Println()
 	fmt.Println("Switches:")
@@ -38,7 +41,7 @@ func usage(showExtra bool) {
 		fmt.Println("    ARC         - SEA, Inc.               ZOO   - Rahul Dhesi")
 		fmt.Println("    LARC/LHA/LZH/LZS                      TAR")
 		fmt.Println("    CAB                                   ARJ, RAR4 experimental")
-		fmt.Println("    7Z listed, parser not implemented yet")
+		fmt.Println("    7Z listed, not implemented yet - but on the list")
 	}
 }
 
