@@ -123,7 +123,7 @@ func displayName(pfs *FileStuff) string {
 		return strings.ToUpper(pfs.ArchiveName)
 	}
 	if pfs.Type&fsArchive != 0 {
-		return "*" + strings.ToLower(pfs.Name)
+		return "    *" + strings.ToLower(pfs.Name)
 	}
 	return strings.ToLower(pfs.Name)
 }
