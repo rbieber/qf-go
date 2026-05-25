@@ -24,9 +24,6 @@ func usage(showExtra bool) {
 	fmt.Println("usage:  qf [switches] filespec [switches] [>outfile]")
 	fmt.Println()
 	fmt.Println("Switches:")
-	fmt.Println("    /A  - Search all drives")
-	fmt.Println("    /B  - Bare display; no extra file information")
-	fmt.Println("    /C  - Start in the current directory and search its branches")
 	fmt.Println("    --cf, -cf, /CF - Search compressed files")
 	fmt.Println("    --co, -co, /CO - Only display files within a compressed file")
 	fmt.Println("    --p,  -p,  /P  - Pause mode")
@@ -34,7 +31,7 @@ func usage(showExtra bool) {
 
 	if showExtra {
 		fmt.Println()
-		fmt.Println("Compressed file formats currently supported:")
+		fmt.Println("Archive file formats currently supported:")
 		fmt.Println()
 		fmt.Println("    PKARC/PKPAK - PKware, Inc.            PKZIP - PKware, Inc.")
 		fmt.Println("    PAK         - Nogate Consulting       DWC   - Dean W. Cooper")
